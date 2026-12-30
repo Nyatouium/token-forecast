@@ -496,3 +496,9 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 Дальше по плану — пользовательские пресеты (снимок поверхности контроля + apply/export/import) без поломки dynamic profile и разделения «контроль vs уведомления».
 
 </details>
+
+## License
+
+This project is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+You are free to use, modify, and distribute this software in accordance with the terms of the Apache License 2.0. See the [LICENSE](LICENSE) file for details.
