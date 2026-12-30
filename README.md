@@ -477,8 +477,3 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 </details>
 
 ---
-
-**Мониторинг — commodity.  
-Runtime-контроль стоимости и поведения агента — нет.**
-
-`token-forecast` закрывает именно второе.
