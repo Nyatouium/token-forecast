@@ -6,10 +6,6 @@
 
 **RU:** Распаковать архив, затем в DSH указать полный путь до папки плагина (пример: `C:\path\to\token-forecast`).
 
-```bash
-dsh plugin --profile web add C:\path\to\token-forecast
-```
-
 ---
 
 ## 🇬🇧 English
