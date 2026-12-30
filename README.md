@@ -475,5 +475,3 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 Дальше по плану — пользовательские пресеты (снимок поверхности контроля + apply/export/import) без поломки dynamic profile и разделения «контроль vs уведомления».
 
 </details>
-
----
