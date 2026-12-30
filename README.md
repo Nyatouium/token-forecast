@@ -1,5 +1,19 @@
 # token-forecast
 
+## Install / Установка
+
+**EN:** Unpack the archive, then in DSH specify the full path to the plugin folder (example: `C:\path\to\token-forecast`).
+
+**RU:** Распаковать архив, затем в DSH указать полный путь до папки плагина (пример: `C:\path\to\token-forecast`).
+
+```bash
+dsh plugin --profile web add C:\path\to\token-forecast
+```
+
+---
+
+## 🇬🇧 English
+
 **Runtime cost-control and adaptive optimization layer for DeepSeek Harness**
 
 Not a spend dashboard. A control plane: tracking → forecast → policies → forced savings → session handoff.
@@ -7,14 +21,26 @@ Not a spend dashboard. A control plane: tracking → forecast → policies → f
 > Monitoring is commodity.  
 > Runtime cost & agent behaviour control is not.
 
+### Short description
+
+`token-forecast` is **not** a spend dashboard — it is a **control plane** for DeepSeek Harness.
+
+While other plugins only show how much you have already spent, this one stops the agent from wasting tokens: trims huge tool outputs, blocks heavy tests and builds (hands them to you via launcher), compresses context itself, and can move the session into a new chat.
+
+Monitoring is commodity.  
+Runtime cost control is not.
+
+<details>
+<summary><strong>Full overview</strong></summary>
+
+**Cost control for DeepSeek + smart token savings for DeepSeek Harness**
+
+The plugin does not just show how much you have spent.  
+It **prevents** the agent from burning tokens for nothing: trims huge tool outputs, blocks heavy tests/builds, compresses context itself, and can transfer work into a new chat.
+
 ---
 
-## 🇬🇧 English
-
-### Overview
-
-`token-forecast` does not just show how much you have already spent.  
-It **prevents** the agent from burning tokens for nothing: trims huge tool outputs, blocks heavy tests and builds (hands them to you via launcher), compresses context itself, and can move the session into a new chat.
+#### Why you need it
 
 Long agent sessions get expensive fast:
 - the model re-reads enormous logs over and over;
@@ -23,15 +49,74 @@ Long agent sessions get expensive fast:
 
 `token-forecast` solves this at the **runtime** level — before tokens leave for the API.
 
-<details>
-<summary><strong>Short description</strong></summary>
+---
 
-token-forecast — not a spend dashboard, but a **control plane** for DeepSeek Harness.
+#### What the plugin can do
 
-While other plugins only show how much you have already spent, this one stops the agent from wasting tokens: trims huge tool outputs, blocks heavy tests and builds (gives them to you via launcher), compresses context itself, and can hand the session over to a new chat.
+**1. Accurate accounting and cost forecast**
+- Counts real tokens for every model attempt
+- Takes DeepSeek peak and off-peak rates into account
+- Shows how much has already been spent and how much is roughly left until the end of the current request
+- Cost breakdown (attribution)
 
-Monitoring is commodity.  
-Runtime cost control is not.
+**2. Smart trimming of tool outputs**
+Large `stdout` from tests or builds no longer reaches the model in full.  
+The plugin keeps:
+- important diagnostic lines,
+- the beginning and the end of the output,
+- stays within the set limits (characters / lines / tokens).
+
+**3. Favourite feature: tests and renders — to the human, not the agent**
+Toggles:
+- **handoffHeavyRun** — heavy builds and renders
+- **handoffChecks** — tests and checks
+
+The agent tries to run `npm test`, `cargo build`, `dotnet publish`, etc. →  
+the plugin **blocks** the command and prepares a ready `.bat` / `.ps1` launcher for you.  
+You run it yourself. Tokens are not spent on giant output.
+
+**4. SmartECO — ready savings policies**
+One switch, several modes:
+
+| Mode         | Behaviour                                      |
+|--------------|------------------------------------------------|
+| `auto`       | Adapts itself to chat history                  |
+| `max-savings`| Maximum savings                                |
+| `balanced`   | Balance of price and quality                   |
+| `quality`    | Trims less, preserves more quality             |
+| `manual`     | Full manual control                            |
+
+In `auto` the plugin itself turns on the necessary limits when it sees heavy commands, repetitions, huge outputs or high spend in the history.
+
+**5. Context pressure and compression**
+- Watches how full the context is
+- Can warn or compress automatically
+- “Compress now” button + reliable fallback
+
+**6. Smart handoff to a new chat**
+When the session becomes too heavy:
+1. Collects a summary (from DSH compaction or the last reply)
+2. Checks active sub-agents
+3. Stops child processes
+4. Creates a new chat in the same workspace
+5. Sends a ready first message there
+
+You do not lose work and do not drag the whole old mess with you.
+
+**7. Extra**
+- SecContext (separate security/control mode)
+- Dynamic thresholds based on real usage history
+- Notifications about budgets, peaks, cycles and context pressure
+- Indicators right on the SMART Mode button
+- **Off** option for reasoning on DeepSeek routes
+
+---
+
+#### Who it is for
+
+- Anyone who runs long agents often and already counts the money
+- Anyone tired of the model launching heavy tests itself and eating tokens on logs
+- Anyone who wants to set the policy once and forget about micromanagement
 
 </details>
 
@@ -167,13 +252,33 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 
 ## 🇷🇺 Русский
 
-### Общее описание
+**Контроль расходов DeepSeek + умная экономия токенов для DeepSeek Harness**
 
-`token-forecast` — не дашборд расходов.  
-Это **control plane**: учёт → прогноз → политики → принудительная экономия → handoff сессии.
+Не дашборд расходов. Control plane: учёт → прогноз → политики → принудительная экономия → handoff сессии.
+
+> Мониторинг — commodity.  
+> Управление стоимостью в runtime — нет.
+
+### Краткое описание
+
+`token-forecast` — **не** дашборд расходов, а **control plane** для DeepSeek Harness.
+
+Пока другие плагины только показывают, сколько ты уже потратил, этот не даёт агенту зря жечь токены: режет огромные выводы инструментов, блокирует тяжёлые тесты и сборки (отдаёт их тебе лаунчером), сам сжимает контекст и умеет переносить сессию в новый чат.
+
+Мониторинг — commodity.  
+Управление стоимостью в runtime — нет.
+
+<details>
+<summary><strong>Общее описание (полное)</strong></summary>
+
+**Контроль расходов DeepSeek + умная экономия токенов для DeepSeek Harness**
 
 Плагин не просто показывает, сколько ты потратил.  
-Он **не даёт** агенту зря жечь токены: режет огромные выводы инструментов, блокирует тяжёлые тесты и сборки (отдаёт их тебе лаунчером), сам сжимает контекст и умеет переносить работу в новый чат.
+Он **не даёт** агенту зря жечь токены: режет огромные выводы инструментов, блокирует тяжёлые тесты/сборки, сам сжимает контекст и умеет переносить работу в новый чат.
+
+---
+
+#### Зачем это нужно
 
 Долгие сессии с агентом быстро становятся дорогими:
 - модель снова и снова читает огромные логи;
@@ -182,15 +287,74 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 
 `token-forecast` решает это на уровне **runtime** — до того, как токены улетят в API.
 
-<details>
-<summary><strong>Краткое описание</strong></summary>
+---
 
-token-forecast — не дашборд расходов, а **control plane** для DeepSeek Harness.
+#### Что умеет плагин
 
-Пока другие плагины только показывают, сколько ты уже потратил, этот не даёт агенту зря жечь токены: режет огромные выводы инструментов, блокирует тяжёлые тесты и сборки (отдаёт их тебе лаунчером), сам сжимает контекст и умеет переносить сессию в новый чат.
+**1. Точный учёт и прогноз расходов**
+- Считает реальные токены по каждой попытке модели
+- Учитывает пиковые и ночные тарифы DeepSeek
+- Показывает, сколько уже потрачено и сколько примерно уйдёт до конца текущего запроса
+- Разбивка по стоимости (attribution)
 
-Мониторинг — commodity.  
-Управление стоимостью в runtime — нет.
+**2. Умная обрезка выводов инструментов**
+Большой `stdout` от тестов или сборки больше не попадает в модель целиком.  
+Плагин оставляет:
+- важные диагностические строки,
+- начало и конец вывода,
+- укладывается в заданные лимиты (символы / строки / токены).
+
+**3. Любимая фича: тесты и рендер — человеку, а не агенту**
+Тумблеры:
+- **handoffHeavyRun** — тяжёлые сборки и рендеры
+- **handoffChecks** — тесты и проверки
+
+Агент пытается запустить `npm test`, `cargo build`, `dotnet publish` и т.п. →  
+плагин **блокирует** команду и готовит тебе готовый `.bat` / `.ps1` лаунчер.  
+Ты запускаешь сам. Токены не тратятся на гигантский вывод.
+
+**4. SmartECO — готовые политики экономии**
+Один переключатель, несколько режимов:
+
+| Режим        | Поведение                                      |
+|--------------|------------------------------------------------|
+| `auto`       | Сам подстраивается под историю чата            |
+| `max-savings`| Максимальная экономия                          |
+| `balanced`   | Баланс цены и качества                         |
+| `quality`    | Меньше режет, больше сохраняет качество        |
+| `manual`     | Полный ручной контроль                         |
+
+В `auto` плагин сам включает нужные ограничения, если видит в истории тяжёлые команды, повторы, огромные выводы или большой расход.
+
+**5. Давление контекста и сжатие**
+- Следит, насколько заполнен контекст
+- Может предупреждать или автоматически сжимать
+- Кнопка «Сжать сейчас» + надёжный fallback
+
+**6. Умный перенос в новый чат (Handoff)**
+Когда сессия становится слишком тяжёлой:
+1. Собирает сводку (из DSH compaction или последнего ответа)
+2. Проверяет активных субагентов
+3. Останавливает дочерние процессы
+4. Создаёт новый чат в том же workspace
+5. Отправляет туда готовое первое сообщение
+
+Ты не теряешь работу и не тащишь за собой весь старый мусор.
+
+**7. Дополнительно**
+- SecContext (отдельный режим безопасности/контроля)
+- Динамические пороги по реальной истории использования
+- Уведомления о бюджетах, пиках, циклах и давлении контекста
+- Индикаторы прямо на кнопке SMART Mode
+- Пункт **Off** для reasoning у DeepSeek-маршрутов
+
+---
+
+#### Для кого
+
+- Кто часто гоняет длинных агентов и уже считает деньги
+- Кто устал, что модель сама запускает тяжёлые тесты и жрёт токены на логи
+- Кто хочет один раз настроить политику и забыть про микроменеджмент
 
 </details>
 
@@ -321,15 +485,6 @@ token-forecast — не дашборд расходов, а **control plane** д
 Дальше по плану — пользовательские пресеты (снимок поверхности контроля + apply/export/import) без поломки dynamic profile и разделения «контроль vs уведомления».
 
 </details>
-
----
-
-## Quick start / Быстрый старт
-
-```bash
-# install example
-dsh plugin --profile web add <path-or-package-name>
-```
 
 ---
 
