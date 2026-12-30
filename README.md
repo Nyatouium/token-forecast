@@ -6,6 +6,27 @@
 
 **RU:** Распаковать архив, затем в DSH указать полный путь до папки плагина (пример: `C:\path\to\token-forecast`).
 
+<details>
+<summary><strong>Overview / Обзор</strong></summary>
+
+<br>
+
+![1](assets/screenshot_1.png)
+
+![2](assets/screenshot_2.png)
+
+![3](assets/screenshot_3.png)
+
+![4](assets/screenshot_4.png)
+
+![5](assets/screenshot_5.png)
+
+![6](assets/screenshot_6.png)
+
+![7](assets/screenshot_7.png)
+
+</details>
+
 ---
 
 ## 🇬🇧 English
