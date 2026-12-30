@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Logs & test output
+*.log
+stage*-tests.log
+stage*-tests-summary.txt
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Coverage / build
+coverage/
+.nyc_output/
+dist/
+build/
+*.tsbuildinfo
+
+# Editors / IDE
+.idea/
+.vscode/
+*.code-workspace
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local overrides
+cordis.local.yml
+*.local.js
+*.local.json

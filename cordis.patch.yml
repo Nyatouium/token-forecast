@@ -1,0 +1,4 @@
+# Adds the token-forecast Host service and its Web client half.
+- insert:
+    - id: token-forecast
+      name: '@local/token-forecast'

@@ -1,0 +1,87 @@
+{
+  "name": "token-forecast",
+  "version": "2.0.0",
+  "private": false,
+  "description": "Control plane for DeepSeek Harness — runtime token cost control, not just a spend dashboard.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./quality-evaluator": "./quality-evaluator.js",
+    "./cost-attribution": "./cost-attribution.js",
+    "./dsh-compatibility": "./dsh-compatibility.js"
+  },
+  "files": [
+    "index.js",
+    "pricing.js",
+    "optimizer.js",
+    "mode-policies.js",
+    "usage-index.js",
+    "adaptive-controller.js",
+    "benchmark.js",
+    "forecast.js",
+    "holidays.js",
+    "settings.js",
+    "storage.js",
+    "integration.js",
+    "dsh-compatibility.js",
+    "dsh-api.js",
+    "handoff.js",
+    "smart-auto.js",
+    "typert.host.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "validation.js",
+    "runtime-validation.js",
+    "analysis.js",
+    "telemetry-feedback.js",
+    "quality-evaluator.js",
+    "cost-attribution.js",
+    "scripts/*.mjs",
+    "test/*.test.js",
+    "Stage17.Tests.bat",
+    "Stage17.Tests.ps1"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-model-selection",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.3.0",
+    "@deepseek-ai/dsh-tools": "0.4.0-rc.1",
+    "@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.1"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "validate:static": "node scripts/validate-static.mjs",
+    "validate:runtime": "node scripts/validate-runtime.mjs",
+    "benchmark:analyze": "node scripts/analyze-benchmark.mjs",
+    "validate:host": "node scripts/validate-runtime.mjs"
+  }
+}

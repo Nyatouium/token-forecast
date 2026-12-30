@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "title": "Прогнозирование расходов",
+    "description": "Прогноз расходов DeepSeek: стоимость запроса, субагенты, баланс и лимиты."
+  },
+  "readinessTitle": "Готовность к production",
+  "readinessChecks": "проверок пройдено",
+  "readiness_blocked": "Есть блокирующие проблемы",
+  "readiness_host-validation-required": "Нужна проверка в DSH",
+  "readiness_production-evidence-available": "Есть production-подтверждения"
+}

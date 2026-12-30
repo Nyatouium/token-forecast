@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "title": "Spending forecast",
+    "description": "DeepSeek spend forecast: request cost, subagents, balance and limits."
+  },
+  "readinessTitle": "Production readiness",
+  "readinessChecks": "checks passed",
+  "readiness_blocked": "Blocked",
+  "readiness_host-validation-required": "Host validation required",
+  "readiness_production-evidence-available": "Production evidence available"
+}
