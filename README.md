@@ -23,9 +23,6 @@ Not a spend dashboard. A control plane: tracking → forecast → policies → f
 
 While other plugins only show how much you have already spent, this one stops the agent from wasting tokens: trims huge tool outputs, blocks heavy tests and builds (hands them to you via launcher), compresses context itself, and can move the session into a new chat.
 
-Monitoring is commodity.  
-Runtime cost control is not.
-
 <details>
 <summary><strong>Full overview</strong></summary>
 
@@ -260,9 +257,6 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 `token-forecast` — **не** дашборд расходов, а **control plane** для DeepSeek Harness.
 
 Пока другие плагины только показывают, сколько ты уже потратил, этот не даёт агенту зря жечь токены: режет огромные выводы инструментов, блокирует тяжёлые тесты и сборки (отдаёт их тебе лаунчером), сам сжимает контекст и умеет переносить сессию в новый чат.
-
-Мониторинг — commodity.  
-Управление стоимостью в runtime — нет.
 
 <details>
 <summary><strong>Общее описание (полное)</strong></summary>
