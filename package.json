@@ -1,6 +1,6 @@
 {
-  "name": "token-forecast",
-  "version": "2.0.0",
+  "name": "@local/token-forecast",
+  "version": "2.0.1",
   "private": false,
   "description": "Control plane for DeepSeek Harness — runtime token cost control, not just a spend dashboard.",
   "type": "module",

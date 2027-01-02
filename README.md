@@ -256,7 +256,7 @@ This looks like a product, not a weekend plugin.
 | Hard handoff with sub-agents and new chat | ❌ | ✅ |
 | Large test suite | rare | ✅ |
 
-**Status:** `2.0.0` · stage 17  
+**Status:** `2.0.1` · stage 17  
 
 Next on the roadmap — user presets (snapshot of the control surface + apply/export/import) without breaking the dynamic profile and the “control vs notifications” separation.
 
@@ -491,7 +491,7 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 | Hard handoff с субагентами и новым чатом | ❌ | ✅ |
 | Большой тестовый контур | редко | ✅ |
 
-**Статус:** `2.0.0` · stage 17  
+**Статус:** `2.0.1` · stage 17  
 
 Дальше по плану — пользовательские пресеты (снимок поверхности контроля + apply/export/import) без поломки dynamic profile и разделения «контроль vs уведомления».
 
