@@ -42,13 +42,18 @@ test('core protection keeps a generous output floor without disabling SmartECO',
   assert.ok(index.includes("if (this.isCoreActive(sessionId)) return { ok: false, error: 'smart-context-core' }"))
 })
 
-test('host applies presets on transitions but does not lock edits in automatic policies', () => {
+test('host applies presets on transitions and pins manual edits until SmartECO is re-enabled', () => {
   assert.ok(index.includes('applyPolicyPresets(candidate, {'))
   assert.ok(!index.includes('is controlled by the SmartECO policy; select manual first'))
   assert.ok(!index.includes('is controlled by the active automatic policy; select manual first'))
   assert.ok(index.includes("if (candidate.smartModeProfile === 'manual' && candidate.adaptiveControllerEnabled === true)"))
   assert.ok(index.includes('smartModeProfile !== \'manual\''))
   assert.ok(index.includes('const smartAutoApply = smartEnabledNow && candidate.smartModeProfile !== \'manual\''))
+  assert.ok(index.includes('const manualOverrides = trackSmartManualOverrides(previousOverrides, {'))
+  assert.ok(index.includes('manualOverrides,'))
+  assert.ok(index.includes("!manualOverrides.includes('subagentPeakPolicy')"))
+  assert.ok(index.includes("fields: normalizeSmartManualOverrides(this.smartManualOverrides)"))
+  assert.ok(index.includes("if (this.settings.subagentsEnabled === false)"))
   assert.ok(!index.includes('contextAutoApply') && !index.includes('applyContext'))
   const policyModule = readFileSync(new URL('../mode-policies.js', import.meta.url), 'utf8')
   assert.ok(!policyModule.includes('buildContextPolicyPreset') && !policyModule.includes('CONTEXT_PRESETS'))
@@ -71,7 +76,7 @@ test('client keeps automatic policy numbers and thresholds editable while SmartE
   assert.ok(contextCard.includes('disabled: autoBusy,'))
 })
 
-test('automatic SmartECO policies still carry presets but do not lock control toggles, modes or patterns', () => {
+test('automatic SmartECO policies carry presets while UI keeps controls editable and Host pins edits', () => {
   assert.ok(!client.includes('const controlLocked = smartManaged'))
   assert.ok(!client.includes('disabled: controlLocked'))
   assert.ok(!index.includes('SMART_CONTROL_FIELDS.find(key => candidate[key] !== previous[key]'))
@@ -79,6 +84,11 @@ test('automatic SmartECO policies still carry presets but do not lock control to
   for (const field of ['handoffLauncher', 'heavyCommandPatterns', 'checksCommandPatterns', 'tokenLimitsEnabled', 'readRequireRange', 'handoffHeavyRun', 'handoffChecks']) {
     assert.ok(policyModule.includes(field), `policy module includes ${field}`)
   }
+  assert.ok(policyModule.includes('trackSmartManualOverrides'))
+  const controlCard = client.slice(client.indexOf('function ControlSettingsCard('), client.indexOf('function BenchmarkCard('))
+  assert.ok(controlCard.includes("id: 'tf-ctl-subagents-enabled'"))
+  assert.ok(controlCard.includes('disabled: subagentsOff'))
+  assert.ok(controlCard.includes('const result = await client.saveSettings(patch)'))
 })
 
 test('enabling SmartECO turns on dynamic thresholds but never turns on the adaptive controller', () => {

@@ -13,6 +13,18 @@ test('v4 settings schema has adaptive optimizer profiles and opt-in controller',
   assert.equal(settings.notifySessionBudget, true)
   assert.equal(settings.notifyTurnBudget, true)
   assert.equal(settings.notifyLoop, true)
+  assert.equal(settings.subagentsEnabled, true)
+})
+
+test('subagent group master switch is boolean, persisted and defaults on', () => {
+  assert.equal(DEFAULT_SETTINGS.subagentsEnabled, true)
+  assert.equal(normalizeSettings({ subagentsEnabled: false }).subagentsEnabled, false)
+  assert.equal(normalizeSettings({}).subagentsEnabled, true)
+  assert.equal(publicSettings(normalizeSettings({ subagentsEnabled: false })).subagentsEnabled, false)
+  const descriptor = TYPERT.invocations.find(item => item.method === 'saveSettings')
+  const schema = descriptor.parameters[0].codec.jsonSchema.properties.settings
+  assert.equal(schema.properties.subagentsEnabled?.type, 'boolean')
+  assert.deepEqual(descriptor.parameters[0].codec.create().parse({ settings: { subagentsEnabled: false } }), { settings: { subagentsEnabled: false } })
 })
 
 test('legacy warn enforcement values normalize; notifications own the warnings', () => {

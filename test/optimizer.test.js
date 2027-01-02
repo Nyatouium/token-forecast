@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  applyCoreProtection, classifyTask, estimateTokensApprox, evaluateCompactionEconomics,
+  applyCoreProtection, applyEffectiveControls, applySubagentControls, classifyTask, estimateTokensApprox, evaluateCompactionEconomics,
   resolveOptimizationPolicy, selectToolExcerpt, applyOptimizationGuards,
 } from '../optimizer.js'
 
@@ -99,4 +99,26 @@ test('core protection lifts budget and subagent floors while keeping modes and p
   assert.equal(protectedSettings.heavyCommandPatterns, 'my build')
   assert.equal(protectedSettings.checksCommandPatterns, 'my check')
   assert.equal(applyCoreProtection({ ...base, coreMode: false }).turnStopCny, 2)
+})
+
+test('subagent group off neutralizes its enforcement without erasing stored values', () => {
+  const stored = {
+    coreMode: true, subagentsEnabled: false,
+    subagentMaxCalls: 20, subagentWarnCny: 0.6, subagentStopCny: 1.2, subagentPeakPolicy: 'deny',
+  }
+  const effective = applyEffectiveControls(stored)
+  assert.equal(effective.subagentMaxCalls, 0)
+  assert.equal(effective.subagentWarnCny, 0)
+  assert.equal(effective.subagentStopCny, 0)
+  assert.equal(effective.subagentPeakPolicy, 'allow')
+  // Stored values remain available for a later re-enable.
+  assert.equal(stored.subagentMaxCalls, 20)
+  assert.equal(stored.subagentWarnCny, 0.6)
+  assert.equal(stored.subagentStopCny, 1.2)
+  assert.equal(stored.subagentPeakPolicy, 'deny')
+  // An enabled group keeps the existing core protection behavior.
+  const enabled = { ...stored, subagentsEnabled: true }
+  assert.equal(applySubagentControls(enabled), enabled)
+  assert.equal(applyEffectiveControls(enabled).subagentMaxCalls, 80)
+  assert.equal(applyEffectiveControls(enabled).subagentPeakPolicy, 'deny')
 })

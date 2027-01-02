@@ -27,11 +27,11 @@ import { dshCapabilities, resolveDshService } from './dsh-api.js'
 import { buildIntegrationDiagnostics } from './integration.js'
 import { buildProductionReadiness } from './validation.js'
 import { runLiveDshValidation } from './runtime-validation.js'
-import { applyCoreProtection, applyOptimizationGuards, classifyTask, CORE_OUTPUT_FLOOR_CHARS, CORE_OUTPUT_FLOOR_LINES, CORE_OUTPUT_FLOOR_TOKENS, estimateTokensApprox, resolveOptimizationPolicy, selectToolExcerpt, evaluateCompactionEconomics } from './optimizer.js'
+import { applyEffectiveControls, applyOptimizationGuards, classifyTask, CORE_OUTPUT_FLOOR_CHARS, CORE_OUTPUT_FLOOR_LINES, CORE_OUTPUT_FLOOR_TOKENS, estimateTokensApprox, resolveOptimizationPolicy, selectToolExcerpt, evaluateCompactionEconomics } from './optimizer.js'
 import { createAdaptiveState, evaluateAdaptiveController, summarizeAdaptiveState } from './adaptive-controller.js'
 import { summarizeUsage, cacheMetrics, usageRecordsFromTurns, createBenchmarkSample, compareBenchmarkSamples } from './benchmark.js'
 import { appendControllerDecision, buildTurnTelemetrySnapshot, deriveFeedbackSignals, qualityFeedbackFromBenchmarkPair } from './telemetry-feedback.js'
-import { applyPolicyPresets, SMART_NUMERIC_FIELDS } from './mode-policies.js'
+import { applyPolicyPresets, normalizeSmartManualOverrides, SMART_CONTROL_FIELDS, SMART_NUMERIC_FIELDS, SUBAGENT_CONTROL_FIELDS, trackSmartManualOverrides } from './mode-policies.js'
 import { UsageIndex } from './usage-index.js'
 import { buildHandoffPreview, includesActiveChildren } from './handoff.js'
 import { deriveSmartAutoModes } from './smart-auto.js'
@@ -530,6 +530,18 @@ export default class TokenForecastController extends TypertRemoteService {
     const storedSmartReport = readJsonSync(this.smartReportFile, null)
     this.smartReport = storedSmartReport !== null && typeof storedSmartReport === 'object'
       && Number.isFinite(storedSmartReport.appliedAt) ? storedSmartReport : null
+    this.smartOverridesFile = join(this.dataDir, 'smart-overrides.json')
+    const storedSmartOverrides = readJsonSync(this.smartOverridesFile, null)
+    const storedOverrideFields = normalizeSmartManualOverrides(storedSmartOverrides?.fields)
+    if (this.settings.smartMode === true) {
+      const locked = new Set(storedOverrideFields)
+      if (this.settings.subagentsEnabled === false) {
+        for (const key of SUBAGENT_CONTROL_FIELDS) locked.add(key)
+      }
+      this.smartManualOverrides = normalizeSmartManualOverrides(locked)
+    } else {
+      this.smartManualOverrides = []
+    }
     this.smartContextFile = join(this.dataDir, 'smart-context.json')
     const storedSmartContext = readJsonSync(this.smartContextFile, null)
     this.smartContextSessions = new Map()
@@ -684,7 +696,7 @@ export default class TokenForecastController extends TypertRemoteService {
    */
   guardToolCall(exec) {
     if (this.disposed || exec === null || typeof exec !== 'object') return undefined
-    const settings = applyCoreProtection(this.settings)
+    const settings = applyEffectiveControls(this.settings)
     const name = typeof exec.name === 'string' ? exec.name : ''
     const sessionId = typeof exec.agent?.id === 'string' && exec.agent.id.length > 0 ? exec.agent.id : 'unknown'
     const analysis = sessionId !== 'unknown' ? this.analysisSync(sessionId) : undefined
@@ -1229,7 +1241,7 @@ export default class TokenForecastController extends TypertRemoteService {
     if (this.disposed || this.settings.budgetMode !== 'stop') return null
     const sessionId = agent?.id
     if (typeof sessionId !== 'string') return null
-    const settings = applyCoreProtection(this.settings)
+    const settings = applyEffectiveControls(this.settings)
     if (depth > 0) {
       const analysis = this.analysisSync(sessionId)
       if (analysis === undefined) return null
@@ -1273,7 +1285,7 @@ export default class TokenForecastController extends TypertRemoteService {
   }
 
   guardHardStop(exec, sessionId, analysisInput) {
-    const settings = applyCoreProtection(this.settings)
+    const settings = applyEffectiveControls(this.settings)
     const live = this.ctx.sessions.get(sessionId)
     const depth = Number.isSafeInteger(live?.header?.delegationDepth) ? live.header.delegationDepth : 0
     const analysis = analysisInput ?? this.analysisSync(sessionId)
@@ -1843,7 +1855,7 @@ export default class TokenForecastController extends TypertRemoteService {
     if (policy === 'manual') {
       const saved = await this.saveSettingsInternal({
         settings: { ...this.settings, smartMode: true, dynamicProfile: true },
-      })
+      }, { internal: true })
       const report = {
         version: 3, policy: 'manual', source: 'manual-preserved', appliedAt: Date.now(),
         scanned: null, thresholds: null,
@@ -1883,18 +1895,19 @@ export default class TokenForecastController extends TypertRemoteService {
       }, false)
       saved = await this.saveSettingsInternal(
         { settings: publicSettings(next) },
-        { smartThresholds: thresholds, smartAutoModes: derivedModes?.modes ?? null },
+        { smartThresholds: thresholds, smartAutoModes: derivedModes?.modes ?? null, internal: true },
       )
     } catch (error) {
       if (error instanceof RemoteError) throw error
       throw new RemoteError('tokenForecast/smart-failed', `token-forecast: could not apply smart preset: ${String(error)}`, {})
     }
     if (saved.settings.smartMode === true && saved.settings.smartModeProfile !== 'manual'
-      && saved.settings.subagentPeakPolicy !== 'deny') {
+      && saved.settings.subagentPeakPolicy !== 'deny'
+      && !this.smartManualOverrides.includes('subagentPeakPolicy')) {
       try {
         saved = await this.saveSettingsInternal({
           settings: { ...saved.settings, subagentPeakPolicy: 'deny' },
-        })
+        }, { internal: true })
       } catch (error) {
         throw new RemoteError('tokenForecast/smart-failed', `token-forecast: could not save peak subagent policy: ${String(error?.message ?? error)}`, {})
       }
@@ -1994,7 +2007,14 @@ export default class TokenForecastController extends TypertRemoteService {
         const scan = this.aggregateSpendRecords(this.usageIndex.sessionsSync(), Date.now())
         if (scan.sessions === 0) return null
         const thresholds = this.normalizeSmartThresholds(this.computeSmartThresholds(scan.samples))
-        const next = { ...this.settings, ...thresholds }
+        const locked = new Set(this.smartManualOverrides)
+        if (this.settings.subagentsEnabled === false) {
+          for (const key of SUBAGENT_CONTROL_FIELDS) locked.add(key)
+        }
+        const applicable = Object.fromEntries(
+          Object.entries(thresholds).filter(([key]) => !locked.has(key)),
+        )
+        const next = { ...this.settings, ...applicable }
         const changed = SMART_NUMERIC_FIELDS.some(key => next[key] !== this.settings[key])
         const now = Date.now()
         this.dynamicRecalcAt = now
@@ -2067,6 +2087,13 @@ export default class TokenForecastController extends TypertRemoteService {
 
   persistSettings() {
     return this.persist(this.settingsFile, { version: SETTINGS_VERSION, settings: publicSettings(this.settings) })
+  }
+
+  persistSmartManualOverrides() {
+    return this.persist(this.smartOverridesFile, {
+      version: 1,
+      fields: normalizeSmartManualOverrides(this.smartManualOverrides),
+    })
   }
 
   persistChronology() {
@@ -2427,7 +2454,7 @@ export default class TokenForecastController extends TypertRemoteService {
    * call or network request is made here.
    */
   buildControlMetrics(sessionId, analysis, subCtx, aggregation, aggregateSession, tariffClock, now) {
-    const settings = applyCoreProtection(this.settings)
+    const settings = applyEffectiveControls(this.settings)
     const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
     let pressureTokens = null
     let projectedTokens = null
@@ -2543,6 +2570,7 @@ export default class TokenForecastController extends TypertRemoteService {
       warnCny: settings.subagentWarnCny,
       stopCny: settings.subagentStopCny,
       peakPolicy: settings.subagentPeakPolicy,
+      enabled: settings.subagentsEnabled !== false,
       peakNow: tariffClock.band === 'peak',
       peakWarn: settings.notifySubagentPeak !== false && settings.subagentPeakPolicy !== 'deny' && tariffClock.band === 'peak',
       children,
@@ -2557,7 +2585,11 @@ export default class TokenForecastController extends TypertRemoteService {
       warn: loopWarn,
     }
     const outputs = this.outputStats.get(sessionId) ?? { trimmed: 0, savedChars: 0, lastFile: null, lastTool: null, lastAt: null, lastOversize: null }
-    const smart = { enabled: settings.smartMode === true, report: this.smartReport ?? null }
+    const smart = {
+      enabled: settings.smartMode === true,
+      report: this.smartReport ?? null,
+      manualOverrides: [...(this.smartManualOverrides ?? [])],
+    }
     const stopped = this.stopNotices.get(sessionId) ?? null
     const handoff = this.handoffNotices.get(sessionId) ?? null
 
@@ -3544,6 +3576,14 @@ export default class TokenForecastController extends TypertRemoteService {
     // it neither owns nor applies numeric policies.
     const smartAutoApply = smartEnabledNow && candidate.smartModeProfile !== 'manual'
       && smartTransition
+    const previousOverrides = this.smartManualOverrides ?? []
+    const manualOverrides = trackSmartManualOverrides(previousOverrides, {
+      smartWasOn: previous.smartMode === true,
+      smartIsOn: smartEnabledNow,
+      internal: options.internal === true,
+      changedFields: changedKeys,
+      subagentsEnabled: candidate.subagentsEnabled,
+    })
 
     let smartThresholds = options.smartThresholds ?? null
     let smartAutoModes = options.smartAutoModes ?? null
@@ -3564,8 +3604,10 @@ export default class TokenForecastController extends TypertRemoteService {
           smartPolicy: candidate.smartModeProfile,
           smartThresholds,
           smartAutoModes,
+          manualOverrides,
         }), false)
-        if (candidate.smartMode === true && candidate.smartModeProfile !== 'manual') {
+        if (candidate.smartMode === true && candidate.smartModeProfile !== 'manual'
+          && !manualOverrides.includes('subagentPeakPolicy')) {
           // Any automatic SmartECO policy forbids subagents at peak prices.
           next = { ...next, subagentPeakPolicy: 'deny' }
         }
@@ -3580,6 +3622,12 @@ export default class TokenForecastController extends TypertRemoteService {
       this.settings = previous
       throw new RemoteError('tokenForecast/save-failed', `token-forecast: could not save settings: ${String(error)}`, {})
     }
+    const overridesChanged = previousOverrides.length !== manualOverrides.length
+      || previousOverrides.some((key, index) => key !== manualOverrides[index])
+    this.smartManualOverrides = manualOverrides
+    if (overridesChanged) {
+      try { await this.persistSmartManualOverrides() } catch { /* guards stay active in memory */ }
+    }
     const increaseControlsChanged = previous.warnIncrease !== next.warnIncrease
       || previous.increaseThresholdCny !== next.increaseThresholdCny
     const exceedControlsChanged = previous.warnExceed !== next.warnExceed
@@ -3591,7 +3639,7 @@ export default class TokenForecastController extends TypertRemoteService {
       'turnStopTokens', 'sessionStopTokens', 'contextWarnRatio', 'contextCompactRatio', 'compactMode', 'notifyContextPressure',
       'toolOutputWarnChars', 'toolOutputMaxChars', 'toolOutputMaxLines', 'toolOutputMode', 'readRequireRange',
       'loopRepeatThreshold', 'loopPolicy', 'subagentMaxCalls', 'subagentWarnCny', 'subagentStopCny',
-      'subagentPeakPolicy', 'smartMode', 'smartModeProfile', 'smartContextEnabled', 'smartContextProfile', 'toolOutputMaxTokens', 'coreMode', 'handoffHeavyRun', 'handoffChecks',
+      'subagentPeakPolicy', 'subagentsEnabled', 'smartMode', 'smartModeProfile', 'smartContextEnabled', 'smartContextProfile', 'toolOutputMaxTokens', 'coreMode', 'handoffHeavyRun', 'handoffChecks',
       'heavyCommandPatterns', 'checksCommandPatterns', 'handoffLauncher',
     ].some(key => previous[key] !== next[key])
     for (const tracker of this.trackers.values()) {

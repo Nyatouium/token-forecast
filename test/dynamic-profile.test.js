@@ -111,7 +111,7 @@ test('Typert settings boundary exposes the new boolean fields', () => {
   const descriptor = TYPERT.invocations.find(item => item.method === 'saveSettings')
   const parse = descriptor.parameters[0].codec.create().parse
   const schema = descriptor.parameters[0].codec.jsonSchema.properties.settings
-  for (const key of ['dynamicProfile', 'notifySubagentPeak']) {
+  for (const key of ['dynamicProfile', 'notifySubagentPeak', 'subagentsEnabled']) {
     assert.equal(schema.properties[key]?.type, 'boolean')
     assert.deepEqual(parse({ settings: { [key]: true } }), { settings: { [key]: true } })
     assert.throws(() => parse({ settings: { [key]: 'yes' } }))
@@ -127,6 +127,14 @@ test('index source wires debounced, start-time and mode-transition recalculation
   assert.ok(indexSource.includes("if (this.settings.dynamicProfile !== true) return 'dynamic-off'"))
   assert.ok(indexSource.includes("source: 'dynamic-spend'"))
   assert.ok(indexSource.includes('this.usageIndex.scan({ sessionsDir })'))
+})
+
+test('dynamic recalculation skips user-pinned SmartECO fields', () => {
+  const dynamic = indexSource.slice(indexSource.indexOf('  async refreshDynamicThresholds()'), indexSource.indexOf('  /** Bound spend-derived thresholds'))
+  assert.ok(dynamic.includes('new Set(this.smartManualOverrides)'))
+  assert.ok(dynamic.includes('!locked.has(key)'))
+  assert.ok(indexSource.includes('smart-overrides.json'))
+  assert.ok(indexSource.includes('trackSmartManualOverrides(previousOverrides, {'))
 })
 
 test('client exposes SmartECO dynamic toggle and consolidates all notifications on the Forecast tab', () => {

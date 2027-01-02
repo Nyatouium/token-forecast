@@ -152,6 +152,7 @@ window.__ModuleLoader__.load({
         controlSubagentOverCalls: ' · лимит вызовов',
         controlSubagentWarnCost: ' · порог стоимости',
         controlSubagentLimits: 'Лимит вызовов: {calls} · предупреждение с {cost}',
+        controlSubagentDisabled: 'Ограничения субагентов выключены',
         controlSubagentBuiltinHint: 'Параллельность и глубина: Plugins → Subagent.',
         benchmarkTitle: 'A/B Benchmark',
         integrationTitle: 'DSH integration', integrationConnected: 'Required host service detected', integrationDegraded: 'Required host service unavailable', integrationUnverified: 'Live DSH end-to-end test has not been run', integrationVerified: 'Live session and storage probes passed', integrationSamples: 'Persisted benchmark samples',
@@ -405,6 +406,8 @@ window.__ModuleLoader__.load({
         loopPolicyLabel: 'Режим повторяющихся вызовов',
         loopPolicyDesc: 'off — не блокировать; deny — блокировать повтор. Уведомление — в «Прогнозе».',
         loopRepeatThresholdLabel: 'Порог повторов подряд',
+        subagentsEnabledLabel: 'Ограничения субагентов',
+        subagentsEnabledDesc: 'Общий переключатель лимитов и запрета в пик. Выключено — плагин не ограничивает субагентов.',
         subagentMaxCallsLabel: 'Лимит вызовов на субагента',
         subagentWarnCnyLabel: 'Порог стоимости субагента, ¥',
         subagentStopCnyLabel: 'Стоп субагента, ¥',
@@ -660,6 +663,7 @@ window.__ModuleLoader__.load({
         controlSubagentOverCalls: ' · call limit',
         controlSubagentWarnCost: ' · cost threshold',
         controlSubagentLimits: 'Call limit: {calls} · warning from {cost}',
+        controlSubagentDisabled: 'Subagent controls are off',
         controlSubagentBuiltinHint: 'Parallelism and depth: DSH → Plugins → Subagent.',
         integrationTitle: 'Интеграция DSH', integrationConnected: 'Обязательная служба хоста обнаружена', integrationDegraded: 'Обязательная служба хоста недоступна', integrationUnverified: 'Сквозная проверка в работающем DSH не проводилась', integrationVerified: 'Проверка реальной сессии и хранилища пройдена', integrationSamples: 'Сохранённые замеры Benchmark',
         benchmarkTitle: 'A/B Benchmark',
@@ -912,6 +916,8 @@ window.__ModuleLoader__.load({
         loopPolicyLabel: 'Repeated-call policy',
         loopPolicyDesc: 'off - allow repeats; deny - block the next repeat. Alerts are in Forecast.',
         loopRepeatThresholdLabel: 'Repeat threshold',
+        subagentsEnabledLabel: 'Subagent controls',
+        subagentsEnabledDesc: 'Master switch for limits and the peak-price ban. When off, the plugin does not restrict subagents.',
         subagentMaxCallsLabel: 'Calls limit per subagent',
         subagentWarnCnyLabel: 'Subagent cost threshold, ¥',
         subagentStopCnyLabel: 'Subagent stop, ¥',
@@ -2185,7 +2191,7 @@ window.__ModuleLoader__.load({
         if (autoBusy) return
         setAutoBusy(true)
         setAutoError(null)
-        const result = await client.saveSettings({ ...settings, compactMode: value ? 'auto' : 'warn' })
+        const result = await client.saveSettings({ compactMode: value ? 'auto' : 'warn' })
         setAutoBusy(false)
         if (!result.ok) setAutoError(result.error || t('saveFailed'))
       }
@@ -2244,7 +2250,7 @@ window.__ModuleLoader__.load({
         setCoreBusy(true)
         setError(null)
         setNotice(null)
-        const result = await client.saveSettings({ ...settings, coreMode: value === true })
+        const result = await client.saveSettings({ coreMode: value === true })
         setCoreBusy(false)
         if (!result.ok) setError(t('smartApplyFailed', { error: result.error || '—' }))
       }
@@ -2273,12 +2279,12 @@ window.__ModuleLoader__.load({
           h('span', { className: 'tf-badge ' + (smartOn ? 'tf-badge-ok' : 'tf-badge-idle') }, smartOn ? t('smartEnabledBadge') : t('smartDisabledBadge'))),
         h(SelectRow, { id: 'tf-smart-profile', label: t('smartProfileLabel'), description: t('smartProfileDesc'), value: settings.smartModeProfile || 'auto', t,
           options: [{ value: 'auto', labelKey: 'profileAuto' }, { value: 'max-savings', labelKey: 'profileMaxSavings' }, { value: 'balanced', labelKey: 'profileBalanced' }, { value: 'quality', labelKey: 'profileQuality' }, { value: 'manual', labelKey: 'profileManual' }],
-          onChange: value => { void client.saveSettings({ ...settings, smartModeProfile: value }) } }),
+          onChange: value => { void client.saveSettings({ smartModeProfile: value }) } }),
         h(SwitchRow, {
           id: 'tf-adaptive-controller', label: t('adaptiveControllerLabel'), description: t('adaptiveControllerDesc'),
           checked: settings.smartModeProfile !== 'manual' && settings.adaptiveControllerEnabled === true,
           disabled: busy || settings.smartModeProfile === 'manual',
-          onChange: value => { void client.saveSettings({ ...settings, adaptiveControllerEnabled: value }) },
+          onChange: value => { void client.saveSettings({ adaptiveControllerEnabled: value }) },
         }),
         h(SwitchRow, {
           id: 'tf-dynamic-profile', label: t('dynamicProfile'), description: t('dynamicProfileDesc'),
@@ -2369,7 +2375,7 @@ window.__ModuleLoader__.load({
         if (toggleBusy) return
         setToggleBusy(true)
         setToggleMsg(null)
-        const result = await client.saveSettings({ ...settings, smartContextEnabled: value === true })
+        const result = await client.saveSettings({ smartContextEnabled: value === true })
         setToggleBusy(false)
         if (!result.ok) {
           setToggleMsg(t('smartContextToggleFailed', { error: smartContextErrorText(result.error, t) }))
@@ -2383,7 +2389,7 @@ window.__ModuleLoader__.load({
         if (toggleBusy) return
         setToggleBusy(true)
         setToggleMsg(null)
-        const result = await client.saveSettings({ ...settings, smartContextGoalAnchor: value === true })
+        const result = await client.saveSettings({ smartContextGoalAnchor: value === true })
         setToggleBusy(false)
         if (!result.ok) {
           setToggleMsg(t('smartContextToggleFailed', { error: smartContextErrorText(result.error, t) }))
@@ -2397,7 +2403,7 @@ window.__ModuleLoader__.load({
         if (toggleBusy) return
         setToggleBusy(true)
         setToggleMsg(null)
-        const result = await client.saveSettings({ ...settings, smartContextReasoning: value === true })
+        const result = await client.saveSettings({ smartContextReasoning: value === true })
         setToggleBusy(false)
         if (!result.ok) {
           setToggleMsg(t('smartContextToggleFailed', { error: smartContextErrorText(result.error, t) }))
@@ -2546,10 +2552,11 @@ window.__ModuleLoader__.load({
             h('div', { className: 'tf-control-row' }, h('span', null, t('controlSessionBudget', { cost: cny(budgets.session?.costCny ?? 0), limit: cny(budgets.session?.warnCny ?? 0) }))),
             budgets.tokens?.enabled === true ? h('div', { className: 'tf-control-row' }, h('span', null, t('controlTokenBudget', { turn: tokens(budgets.tokens.turnTokens ?? 0), session: tokens(budgets.tokens.sessionTokens ?? 0) }))) : null))
       const children = Array.isArray(subagents.children) ? subagents.children : []
+      const subagentsEnabled = subagents.enabled !== false
       const subagentCard = h('section', { className: 'tf-card', 'aria-label': t('controlSubagentsTitle') },
         h('div', { className: 'tf-row' },
           h('h3', { className: 'tf-section-title' }, t('controlSubagentsTitle')),
-          subagents.peakNow === true ? h('span', { className: 'tf-badge tf-badge-increase' }, t('subagentPeakPolicyLabel')) : null),
+          subagentsEnabled && subagents.peakNow === true ? h('span', { className: 'tf-badge tf-badge-increase' }, t('subagentPeakPolicyLabel')) : null),
         children.length === 0
           ? h('div', { className: 'tf-muted tf-small' }, t('controlSubagentsNone'))
           : h('div', { className: 'tf-control-list' }, children.map(child => h('div', { key: child.id, className: 'tf-control-row' },
@@ -2557,7 +2564,10 @@ window.__ModuleLoader__.load({
               name: child.name, calls: String(child.calls ?? 0), cost: cny(child.costCny ?? 0),
               active: (child.active ? t('controlSubagentActive') : '') + (child.overCalls ? t('controlSubagentOverCalls') : '') + (child.warnCost ? t('controlSubagentWarnCost') : ''),
             }))))),
-        h('div', { className: 'tf-muted tf-small' }, t('controlSubagentLimits', { calls: String(subagents.maxCalls ?? '—'), cost: cny(subagents.warnCny ?? 0) })),
+        h('div', { className: 'tf-muted tf-small' },
+          subagentsEnabled
+            ? t('controlSubagentLimits', { calls: String(subagents.maxCalls ?? '—'), cost: cny(subagents.warnCny ?? 0) })
+            : t('controlSubagentDisabled')),
         h('div', { className: 'tf-muted tf-tiny' }, t('controlSubagentBuiltinHint')))
       const outputsStatsCard = h('section', { className: 'tf-card', 'aria-label': t('controlOutputsTitle') },
         h('h3', { className: 'tf-section-title' }, t('controlOutputsTitle')),
@@ -2653,7 +2663,7 @@ window.__ModuleLoader__.load({
         setError(null)
         setFlash(false)
         setSaving(true)
-        const result = await client.saveSettings(next)
+        const result = await client.saveSettings(patch)
         setSaving(false)
         if (result.ok) { setFlash(true); return true }
         setDraft(previous)
@@ -2665,16 +2675,17 @@ window.__ModuleLoader__.load({
       const num = (key, labelKey, unit, options = {}) => h(ControlNumber, {
         id: 'tf-ctl-' + key, label: t(labelKey), value: draft[key], unit,
         percentValue: options.percent === true, integer: options.integer === true, t,
-        disabled: false,
+        disabled: options.disabled === true,
         onCommit: value => save({ [key]: value }),
       })
-      const select = (key, labelKey, descKey, options) => h(SelectRow, {
+      const select = (key, labelKey, descKey, options, disabled = false) => h(SelectRow, {
         id: 'tf-ctl-' + key, label: t(labelKey), description: t(descKey), value: draft[key], options, t,
-        disabled: false,
+        disabled,
         onChange: value => { void save({ [key]: value }) },
       })
       const section = (titleKey, children) => h('div', { className: 'tf-control-section' },
         h('h4', { className: 'tf-control-section-title' }, t(titleKey)), ...children)
+      const subagentsOff = draft.subagentsEnabled === false
       const sections = [
         section('budgetSection', [
           select('budgetMode', 'budgetModeLabel', 'budgetModeDesc', [{ value: 'off', labelKey: 'optionOff' }, { value: 'stop', labelKey: 'optionStop' }]),
@@ -2705,10 +2716,16 @@ window.__ModuleLoader__.load({
           h('div', { className: 'tf-inputs' }, num('loopRepeatThreshold', 'loopRepeatThresholdLabel', null, { integer: true })),
         ]),
         section('subagentSection', [
+          h(SwitchRow, {
+            id: 'tf-ctl-subagents-enabled', label: t('subagentsEnabledLabel'), description: t('subagentsEnabledDesc'),
+            checked: draft.subagentsEnabled !== false, disabled: saving,
+            onChange: value => { void save({ subagentsEnabled: value }) },
+          }),
           h('div', { className: 'tf-inputs' },
-            num('subagentMaxCalls', 'subagentMaxCallsLabel', null, { integer: true }),
-            num('subagentWarnCny', 'subagentWarnCnyLabel', '¥'), num('subagentStopCny', 'subagentStopCnyLabel', '¥')),
-          select('subagentPeakPolicy', 'subagentPeakPolicyLabel', 'subagentPeakPolicyDesc', [{ value: 'allow', labelKey: 'optionAllow' }, { value: 'deny', labelKey: 'optionDeny' }]),
+            num('subagentMaxCalls', 'subagentMaxCallsLabel', null, { integer: true, disabled: subagentsOff }),
+            num('subagentWarnCny', 'subagentWarnCnyLabel', '¥', { disabled: subagentsOff }),
+            num('subagentStopCny', 'subagentStopCnyLabel', '¥', { disabled: subagentsOff })),
+          select('subagentPeakPolicy', 'subagentPeakPolicyLabel', 'subagentPeakPolicyDesc', [{ value: 'allow', labelKey: 'optionAllow' }, { value: 'deny', labelKey: 'optionDeny' }], subagentsOff),
           h('div', { className: 'tf-muted tf-tiny' }, t('subagentBuiltinHintShort')),
         ]),
         section('handoffSection', [

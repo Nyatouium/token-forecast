@@ -29,7 +29,7 @@ export const CONTEXT_NUMERIC_FIELDS = Object.freeze([
 
 /** Non-numeric control toggles owned by automatic SmartECO policies. */
 export const SMART_CONTROL_BOOLEANS = Object.freeze([
-  'tokenLimitsEnabled', 'readRequireRange', 'handoffHeavyRun', 'handoffChecks',
+  'tokenLimitsEnabled', 'readRequireRange', 'handoffHeavyRun', 'handoffChecks', 'subagentsEnabled',
 ])
 
 /** Mode selectors owned by automatic SmartECO policies. */
@@ -48,13 +48,18 @@ export const SMART_CONTROL_FIELDS = Object.freeze([
   ...SMART_CONTROL_BOOLEANS, ...SMART_CONTROL_MODES, ...SMART_CONTROL_STRINGS,
 ])
 
+/** The complete "Subagents" control group, including its master switch. */
+export const SUBAGENT_CONTROL_FIELDS = Object.freeze([
+  'subagentsEnabled', 'subagentMaxCalls', 'subagentWarnCny', 'subagentStopCny', 'subagentPeakPolicy',
+])
+
 const SMART_PRESETS = Object.freeze({
   auto: Object.freeze({
     increaseThresholdCny: 2.5,
     budgetMode: 'stop', turnWarnCny: 1.2, turnStopCny: 3, sessionWarnCny: 10, sessionStopCny: 60,
     tokenLimitsEnabled: false, turnStopTokens: 250000, sessionStopTokens: 2000000,
     loopPolicy: 'deny', loopRepeatThreshold: 3,
-    subagentMaxCalls: 40, subagentWarnCny: 1.2, subagentStopCny: 3, subagentPeakPolicy: 'deny',
+    subagentsEnabled: true, subagentMaxCalls: 40, subagentWarnCny: 1.2, subagentStopCny: 3, subagentPeakPolicy: 'deny',
     handoffHeavyRun: true, handoffChecks: true, handoffLauncher: 'bat',
     heavyCommandPatterns: '', checksCommandPatterns: '',
     contextWarnRatio: 0.6, contextCompactRatio: 0.75, compactMode: 'auto',
@@ -66,7 +71,7 @@ const SMART_PRESETS = Object.freeze({
     budgetMode: 'stop', turnWarnCny: 0.8, turnStopCny: 2, sessionWarnCny: 6, sessionStopCny: 30,
     tokenLimitsEnabled: true, turnStopTokens: 150000, sessionStopTokens: 1000000,
     loopPolicy: 'deny', loopRepeatThreshold: 2,
-    subagentMaxCalls: 20, subagentWarnCny: 0.6, subagentStopCny: 1.2, subagentPeakPolicy: 'deny',
+    subagentsEnabled: true, subagentMaxCalls: 20, subagentWarnCny: 0.6, subagentStopCny: 1.2, subagentPeakPolicy: 'deny',
     handoffHeavyRun: true, handoffChecks: true, handoffLauncher: 'bat',
     heavyCommandPatterns: '', checksCommandPatterns: '',
     contextWarnRatio: 0.5, contextCompactRatio: 0.65, compactMode: 'auto',
@@ -78,7 +83,7 @@ const SMART_PRESETS = Object.freeze({
     budgetMode: 'stop', turnWarnCny: 1.2, turnStopCny: 3, sessionWarnCny: 10, sessionStopCny: 60,
     tokenLimitsEnabled: false, turnStopTokens: 250000, sessionStopTokens: 2000000,
     loopPolicy: 'deny', loopRepeatThreshold: 3,
-    subagentMaxCalls: 40, subagentWarnCny: 1.2, subagentStopCny: 3, subagentPeakPolicy: 'deny',
+    subagentsEnabled: true, subagentMaxCalls: 40, subagentWarnCny: 1.2, subagentStopCny: 3, subagentPeakPolicy: 'deny',
     handoffHeavyRun: true, handoffChecks: true, handoffLauncher: 'bat',
     heavyCommandPatterns: '', checksCommandPatterns: '',
     contextWarnRatio: 0.6, contextCompactRatio: 0.75, compactMode: 'auto',
@@ -90,7 +95,7 @@ const SMART_PRESETS = Object.freeze({
     budgetMode: 'off', turnWarnCny: 2.5, turnStopCny: 8, sessionWarnCny: 20, sessionStopCny: 120,
     tokenLimitsEnabled: false, turnStopTokens: 600000, sessionStopTokens: 6000000,
     loopPolicy: 'deny', loopRepeatThreshold: 4,
-    subagentMaxCalls: 80, subagentWarnCny: 2.5, subagentStopCny: 5, subagentPeakPolicy: 'deny',
+    subagentsEnabled: true, subagentMaxCalls: 80, subagentWarnCny: 2.5, subagentStopCny: 5, subagentPeakPolicy: 'deny',
     handoffHeavyRun: false, handoffChecks: false, handoffLauncher: 'bat',
     heavyCommandPatterns: '', checksCommandPatterns: '',
     contextWarnRatio: 0.7, contextCompactRatio: 0.85, compactMode: 'auto',
@@ -152,11 +157,48 @@ export function buildSmartPolicyPreset(policy, thresholds = null, autoModes = nu
  * unchanged. SecContext is a separate on/off feature and has no policy presets.
  */
 export function applyPolicyPresets(settings, {
-  applySmart = false, smartPolicy = 'auto', smartThresholds = null, smartAutoModes = null,
+  applySmart = false, smartPolicy = 'auto', smartThresholds = null, smartAutoModes = null, manualOverrides = [],
 } = {}) {
   let next = { ...settings }
   if (applySmart && smartPolicy !== 'manual') {
-    next = { ...next, ...buildSmartPolicyPreset(smartPolicy, smartThresholds, smartAutoModes) }
+    const locked = new Set(normalizeSmartManualOverrides(manualOverrides))
+    const preset = buildSmartPolicyPreset(smartPolicy, smartThresholds, smartAutoModes)
+    for (const [key, value] of Object.entries(preset)) {
+      if (!locked.has(key)) next[key] = value
+    }
   }
   return next
+}
+
+/**
+ * Keep the stable order and drop unknown fields from persisted override ids.
+ */
+export function normalizeSmartManualOverrides(fields) {
+  const source = fields instanceof Set ? fields : new Set(Array.isArray(fields) ? fields : [])
+  return SMART_CONTROL_FIELDS.filter(key => source.has(key))
+}
+
+/**
+ * Track fields the user changed while SmartECO was already enabled.
+ *
+ * SmartECO's own policy writes never create a lock. Locks survive profile
+ * changes and restarts, but a fresh SmartECO enable starts a clean cycle and
+ * turning SmartECO off clears every lock. Disabling the subagent group locks
+ * all of its controls so hidden values cannot drift while the group is off.
+ */
+export function trackSmartManualOverrides(overrides, {
+  smartWasOn = false, smartIsOn = false, internal = false,
+  changedFields = [], subagentsEnabled = true,
+} = {}) {
+  if (!smartIsOn || !smartWasOn) return []
+  const current = new Set(normalizeSmartManualOverrides(overrides))
+  if (internal) return normalizeSmartManualOverrides(current)
+  const changed = Array.isArray(changedFields) ? changedFields : []
+  for (const key of changed) {
+    if (SMART_CONTROL_FIELDS.includes(key)) current.add(key)
+  }
+  if (changed.includes('subagentsEnabled') && subagentsEnabled === false) {
+    for (const key of SUBAGENT_CONTROL_FIELDS) current.add(key)
+  }
+  return normalizeSmartManualOverrides(current)
 }

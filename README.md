@@ -102,6 +102,8 @@ One switch, several modes:
 
 In `auto` the plugin itself turns on the necessary limits when it sees heavy commands, repetitions, huge outputs or high spend in the history.
 
+The subagent control group has its own master switch. Manual changes made while SmartECO is enabled are pinned: SmartECO presets and dynamic recalculation leave those fields alone until SmartECO is turned off and on again.
+
 **5. Context pressure and compression**
 - Watches how full the context is
 - Can warn or compress automatically
@@ -187,13 +189,15 @@ Automatic policies (`auto`, `max-savings`, `balanced`, `quality`) apply presets 
 - turn / session budgets (CNY + tokens)
 - compact / tool-output modes
 - loop policy
-- sub-agent limits + peak policy
+- sub-agent limits + peak policy (the whole group can be disabled with one switch)
 - handoff rules + launcher
 - extra command patterns
 
 Notifications and SecContext deliberately stay **out** of the presets — they remain under user control.
 
 `manual` keeps the hand-tuned values.
+
+Manual edits made while SmartECO is enabled are remembered per field and persist across restarts. Automatic presets and the dynamic profile skip those fields; turning SmartECO off and on again clears the pins and applies a fresh policy.
 
 #### 5. Dynamic profile
 Incremental `usage-index`:
@@ -202,6 +206,7 @@ Incremental `usage-index`:
 - accounts for sub-agents (`subagentMaxCalls`, warn/stop CNY).
 
 Numeric thresholds move dynamically. Mode structure does not.
+Fields changed manually while SmartECO is enabled are left alone by dynamic recalculation until SmartECO is turned off and on again.
 
 #### 6. Smart-auto from history
 When SmartECO + `auto` is active the plugin itself chooses modes from observed signals:
@@ -256,7 +261,7 @@ This looks like a product, not a weekend plugin.
 | Hard handoff with sub-agents and new chat | ❌ | ✅ |
 | Large test suite | rare | ✅ |
 
-**Status:** `2.0.1` · stage 17  
+**Status:** `2.1.0` · stage 17  
 
 Next on the roadmap — user presets (snapshot of the control surface + apply/export/import) without breaking the dynamic profile and the “control vs notifications” separation.
 
@@ -336,6 +341,8 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 | `manual`     | Полный ручной контроль                         |
 
 В `auto` плагин сам включает нужные ограничения, если видит в истории тяжёлые команды, повторы, огромные выводы или большой расход.
+
+У группы «Субагенты» есть общий тумблер. Ручные изменения, сделанные при включённом SmartECO, закрепляются: пресеты и динамический пересчёт не трогают эти поля до выключения и повторного включения SmartECO.
 
 **5. Давление контекста и сжатие**
 - Следит, насколько заполнен контекст
@@ -422,13 +429,15 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 - бюджеты turn/session (CNY + tokens)
 - compact / tool-output modes
 - loop policy
-- subagent limits + peak policy
+- subagent limits + peak policy (всю группу можно выключить одним тумблером)
 - handoff rules + launcher
 - extra command patterns
 
 Уведомления и SecContext сознательно **не** входят в пресеты — остаются у пользователя.
 
 `manual` сохраняет ручные значения.
+
+Ручные изменения при включённом SmartECO запоминаются по полям и переживают перезапуск. Пресеты и динамический профиль обходят эти поля; выключение и повторное включение SmartECO сбрасывает блокировки и заново применяет политику.
 
 #### 5. Dynamic profile
 Инкрементальный `usage-index`:
@@ -437,6 +446,7 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 - учитывает субагентов (`subagentMaxCalls`, warn/stop CNY).
 
 Числовые пороги крутятся динамикой. Структура режимов — нет.
+Поля, которые пользователь изменил вручную при включённом SmartECO, динамика не трогает до выключения и повторного включения SmartECO.
 
 #### 6. Smart-auto по истории
 При активации SmartECO + `auto` плагин сам выбирает режимы по наблюдаемым сигналам:
@@ -491,7 +501,7 @@ Next on the roadmap — user presets (snapshot of the control surface + apply/ex
 | Hard handoff с субагентами и новым чатом | ❌ | ✅ |
 | Большой тестовый контур | редко | ✅ |
 
-**Статус:** `2.0.1` · stage 17  
+**Статус:** `2.1.0` · stage 17  
 
 Дальше по плану — пользовательские пресеты (снимок поверхности контроля + apply/export/import) без поломки dynamic profile и разделения «контроль vs уведомления».
 

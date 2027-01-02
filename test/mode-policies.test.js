@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { normalizeSettings } from '../settings.js'
 import {
   SMART_POLICY_IDS, SMART_NUMERIC_FIELDS, CONTEXT_NUMERIC_FIELDS, SMART_CONTROL_FIELDS,
-  buildSmartPolicyPreset, applyPolicyPresets,
+  SUBAGENT_CONTROL_FIELDS, buildSmartPolicyPreset, applyPolicyPresets,
+  normalizeSmartManualOverrides, trackSmartManualOverrides,
 } from '../mode-policies.js'
 
 const custom = normalizeSettings({
@@ -36,12 +37,14 @@ test('automatic SmartECO policies carry their own numbers; manual preserves ever
   assert.equal(quality.loopPolicy, 'deny')
   assert.equal(savings.subagentPeakPolicy, 'deny')
   assert.equal(quality.subagentPeakPolicy, 'deny')
+  assert.equal(savings.subagentsEnabled, true)
+  assert.equal(quality.subagentsEnabled, true)
 })
 
 test('automatic policies own every control field, including toggles, launcher and extra patterns', () => {
   for (const key of ['tokenLimitsEnabled', 'readRequireRange', 'handoffHeavyRun', 'handoffChecks',
     'budgetMode', 'compactMode', 'toolOutputMode', 'loopPolicy', 'subagentPeakPolicy', 'handoffLauncher',
-    'heavyCommandPatterns', 'checksCommandPatterns']) {
+    'heavyCommandPatterns', 'checksCommandPatterns', 'subagentsEnabled']) {
     assert.ok(SMART_CONTROL_FIELDS.includes(key), `SMART_CONTROL_FIELDS includes ${key}`)
   }
   const savings = buildSmartPolicyPreset('max-savings')
@@ -64,6 +67,65 @@ test('automatic policies own every control field, including toggles, launcher an
   assert.equal(applied.heavyCommandPatterns, '')
   assert.equal(applied.checksCommandPatterns, '')
   assert.deepEqual(applyPolicyPresets(custom, { applySmart: true, smartPolicy: 'manual' }), custom)
+})
+
+test('manual SmartECO overrides survive profile changes and reset only on an off/on cycle', () => {
+  assert.deepEqual(SUBAGENT_CONTROL_FIELDS, ['subagentsEnabled', 'subagentMaxCalls', 'subagentWarnCny', 'subagentStopCny', 'subagentPeakPolicy'])
+  const locked = trackSmartManualOverrides([], {
+    smartWasOn: true, smartIsOn: true, changedFields: ['subagentMaxCalls', 'subagentWarnCny'],
+  })
+  assert.deepEqual(locked, ['subagentMaxCalls', 'subagentWarnCny'])
+  // Host-initiated policy writes are not user edits and keep existing locks.
+  assert.deepEqual(trackSmartManualOverrides(locked, {
+    smartWasOn: true, smartIsOn: true, internal: true, changedFields: ['subagentStopCny'],
+  }), locked)
+  // A profile change is still the same SmartECO cycle.
+  assert.deepEqual(trackSmartManualOverrides(locked, {
+    smartWasOn: true, smartIsOn: true, changedFields: ['smartModeProfile'],
+  }), locked)
+  // Turning SmartECO off clears locks; a fresh enable starts clean.
+  assert.deepEqual(trackSmartManualOverrides(locked, {
+    smartWasOn: true, smartIsOn: false, changedFields: ['smartMode'],
+  }), [])
+  assert.deepEqual(trackSmartManualOverrides(locked, {
+    smartWasOn: false, smartIsOn: true, changedFields: ['smartMode'], internal: true,
+  }), [])
+  assert.deepEqual(normalizeSmartManualOverrides(['unknown', 'subagentStopCny', 'subagentStopCny']), ['subagentStopCny'])
+})
+
+test('disabling the subagent group locks every subagent control while SmartECO stays on', () => {
+  const locked = trackSmartManualOverrides(['turnWarnCny'], {
+    smartWasOn: true, smartIsOn: true, changedFields: ['subagentsEnabled'], subagentsEnabled: false,
+  })
+  assert.ok(locked.includes('turnWarnCny'))
+  for (const key of SUBAGENT_CONTROL_FIELDS) assert.ok(locked.includes(key), `locks ${key}`)
+})
+
+test('a locked subagent group is skipped by automatic presets while other fields still apply', () => {
+  const custom = normalizeSettings({
+    subagentsEnabled: false, subagentMaxCalls: 7, subagentWarnCny: 0.4, subagentStopCny: 1.1,
+    subagentPeakPolicy: 'allow', budgetMode: 'off',
+  })
+  const locked = trackSmartManualOverrides([], {
+    smartWasOn: true, smartIsOn: true, changedFields: ['subagentsEnabled'], subagentsEnabled: false,
+  })
+  const applied = applyPolicyPresets(custom, {
+    applySmart: true, smartPolicy: 'auto',
+    smartThresholds: { subagentMaxCalls: 40, subagentWarnCny: 1.2, subagentStopCny: 3 },
+    smartAutoModes: { budgetMode: 'stop', subagentPeakPolicy: 'deny' },
+    manualOverrides: locked,
+  })
+  assert.equal(applied.subagentsEnabled, false)
+  assert.equal(applied.subagentMaxCalls, 7)
+  assert.equal(applied.subagentWarnCny, 0.4)
+  assert.equal(applied.subagentStopCny, 1.1)
+  assert.equal(applied.subagentPeakPolicy, 'allow')
+  assert.equal(applied.budgetMode, 'stop')
+  // A fresh cycle without overrides applies the full preset, including group enable.
+  const fresh = applyPolicyPresets(custom, { applySmart: true, smartPolicy: 'balanced' })
+  assert.equal(fresh.subagentsEnabled, true)
+  assert.equal(fresh.subagentMaxCalls, 40)
+  assert.equal(fresh.subagentPeakPolicy, 'deny')
 })
 
 test('SmartECO auto uses spend-derived thresholds and falls back for invalid values', () => {

@@ -48,6 +48,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   loopRepeatThreshold: 3,
   /** 'off' | 'deny'. Legacy 'warn' normalizes to 'off'; alerts use notifyLoop. */
   loopPolicy: 'off',
+  /** Master switch for the subagent control group (limits and peak policy). */
+  subagentsEnabled: true,
   subagentMaxCalls: 50,
   subagentWarnCny: 1.2,
   subagentStopCny: 2,
@@ -90,7 +92,7 @@ const BOOLEAN_KEYS = [
   'warnIncrease', 'warnExceed', 'useReserve', 'notifyEachRequest', 'notifyContextPressure', 'agentChronology', 'warnPeak',
   'tokenLimitsEnabled', 'readRequireRange', 'smartMode', 'adaptiveControllerEnabled', 'coreMode', 'handoffHeavyRun', 'handoffChecks',
   'smartContextEnabled', 'smartContextReasoning', 'smartContextGoalAnchor', 'dynamicProfile', 'notifySubagentPeak',
-  'notifySessionBudget', 'notifyTurnBudget', 'notifyLoop',
+  'notifySessionBudget', 'notifyTurnBudget', 'notifyLoop', 'subagentsEnabled',
 ]
 
 const NUMBER_KEYS = {
@@ -256,6 +258,7 @@ export function publicSettings(settings) {
     readRequireRange: settings.readRequireRange,
     loopRepeatThreshold: settings.loopRepeatThreshold,
     loopPolicy: settings.loopPolicy,
+    subagentsEnabled: settings.subagentsEnabled,
     subagentMaxCalls: settings.subagentMaxCalls,
     subagentWarnCny: settings.subagentWarnCny,
     subagentStopCny: settings.subagentStopCny,

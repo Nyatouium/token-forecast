@@ -142,6 +142,26 @@ export function applyCoreProtection(settings = {}) {
 }
 
 /**
+ * Return settings effective for subagent enforcement. Turning the group off
+ * neutralizes its limits and peak ban without erasing the stored values.
+ */
+export function applySubagentControls(settings = {}) {
+  if (settings?.subagentsEnabled !== false) return settings
+  return {
+    ...settings,
+    subagentMaxCalls: 0,
+    subagentWarnCny: 0,
+    subagentStopCny: 0,
+    subagentPeakPolicy: 'allow',
+  }
+}
+
+/** Core floors plus the subagent group master switch for runtime enforcement. */
+export function applyEffectiveControls(settings = {}) {
+  return applySubagentControls(applyCoreProtection(settings))
+}
+
+/**
  * Preserve native tool output after a controller quality rollback.
  * Core mode no longer disables SmartECO: it raises the tool-output limit to
  * the quality-preset floor (implemented by the caller), while errors,
